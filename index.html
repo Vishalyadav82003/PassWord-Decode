@@ -1,92 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>AES Decrypt Example with Lock Screen</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center min-h-screen">
+  <meta charset="UTF-8" />
+  <title>Secure AES Decrypt</title>
 
-  <!-- Lock Screen -->
-  <div id="lockScreen" class="bg-white shadow-xl rounded-2xl p-8 w-full max-w-md text-center">
-    <h2 class="text-2xl font-bold text-gray-800 mb-4">🔒 Secure Access</h2>
-    <p class="text-gray-500 mb-6">Enter your access token to continue</p>
-    <input type="password" id="tokenInput" 
-           class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none mb-4"
-           placeholder="Enter token...">
-    <button onclick="unlockApp()" 
-            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold px-4 py-2 rounded-lg transition">
-      ✅ Unlock
+  <!-- CryptoJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top, #1e293b, #020617);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center text-white">
+
+  <!-- LOCK SCREEN -->
+  <div id="lockScreen" class="backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl rounded-3xl p-8 w-full max-w-md transition-all duration-500">
+    <h1 class="text-3xl font-bold text-center mb-2">🔐 Secure Vault</h1>
+    <p class="text-gray-300 text-center mb-6">Authorization required</p>
+
+    <input id="tokenInput" type="password"
+      class="w-full bg-black/40 border border-white/20 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none mb-4"
+      placeholder="Enter access token" />
+
+    <button type="submit" onclick="unlockApp()"
+      class="w-full bg-indigo-600 hover:bg-indigo-700 py-3 rounded-xl font-semibold transition">
+      Unlock Access
     </button>
-    <p id="lockError" class="text-red-600 mt-3 hidden">❌ Invalid token!</p>
+
+    <p id="lockError" class="text-red-400 text-center mt-4 hidden">
+      ❌ Invalid token
+    </p>
   </div>
 
-  <!-- Decrypt Page -->
-  <div id="decryptPage" class="hidden bg-white shadow-xl rounded-2xl p-8 w-full max-w-lg">
-    <h2 class="text-2xl font-bold text-center text-blue-600 mb-6">🔐 AES Decrypt</h2>
+  <!-- DECRYPT PAGE -->
+  <div id="decryptPage"
+    class="hidden backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl rounded-3xl p-8 w-full max-w-xl transition-all duration-500">
+
+    <h2 class="text-3xl font-bold text-center text-indigo-400 mb-6">
+      🔓 AES Decryption Tool
+    </h2>
 
     <form id="decryptForm" class="space-y-4">
-      <div>
-        <label class="block text-gray-700 font-medium mb-2">Encrypted String:</label>
-        <textarea id="encryptedInput"
-               class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none resize-none h-28"
-               placeholder="Paste encrypted text here..."></textarea>
-      </div>
+      <textarea id="encryptedInput"
+        class="w-full h-32 bg-black/40 border border-white/20 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+        placeholder="Paste encrypted text here..."></textarea>
 
-      <button type="submit" 
-              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg transition">
-        🔓 Decrypt
+      <button type="submit"
+        class="w-full bg-emerald-600 hover:bg-emerald-700 py-3 rounded-xl font-semibold transition">
+        Decrypt Now
       </button>
     </form>
 
-    <div class="mt-6">
-      <p class="text-lg font-semibold text-gray-700">Decrypted Password:</p>
-      <p id="decrypted" class="text-xl text-green-600 font-bold break-words mt-2"></p>
+    <div class="mt-6 bg-black/30 rounded-xl p-4">
+      <p class="text-gray-300 font-medium">Decrypted Output:</p>
+      <p id="decrypted" class="text-lg font-bold mt-2 break-words"></p>
     </div>
   </div>
 
+  <!-- SCRIPT -->
   <script>
-    const accessToken = "Password"; // 🔑 Token required to unlock
-    const secretKey = "password"; // AES secret key
+    const accessToken = "Password"; // unlock token
+    const secretKey = "password"; // AES key
 
     function unlockApp() {
-      const tokenInput = document.getElementById("tokenInput").value.trim();
-      const lockError = document.getElementById("lockError");
+      const token = document.getElementById("tokenInput").value.trim();
+      const error = document.getElementById("lockError");
 
-      if (tokenInput === accessToken) {
+      if (token === accessToken) {
         document.getElementById("lockScreen").classList.add("hidden");
         document.getElementById("decryptPage").classList.remove("hidden");
       } else {
-        lockError.classList.remove("hidden");
+        error.classList.remove("hidden");
       }
     }
 
-    document.getElementById("decryptForm").addEventListener("submit", function(e) {
-      e.preventDefault(); 
-      const encryptedText = document.getElementById("encryptedInput").value.trim();
+    document.getElementById("decryptForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const encrypted = document.getElementById("encryptedInput").value.trim();
       const output = document.getElementById("decrypted");
 
       try {
-        const decryptedBytes = CryptoJS.AES.decrypt(encryptedText, secretKey);
-        const decryptedPassword = decryptedBytes.toString(CryptoJS.enc.Utf8);
+        const bytes = CryptoJS.AES.decrypt(encrypted, secretKey);
+        const result = bytes.toString(CryptoJS.enc.Utf8);
 
-        if (decryptedPassword) {
-          output.innerText = decryptedPassword;
-          output.classList.remove("text-red-600");
-          output.classList.add("text-green-600");
+        if (result) {
+          output.textContent = result;
+          output.className = "text-green-400 font-bold";
         } else {
-          output.innerText = "❌ Invalid key or data!";
-          output.classList.remove("text-green-600");
-          output.classList.add("text-red-600");
+          output.textContent = "❌ Invalid key or encrypted data";
+          output.className = "text-red-400 font-bold";
         }
-      } catch (err) {
-        output.innerText = "⚠️ Error decrypting!";
-        output.classList.remove("text-green-600");
-        output.classList.add("text-red-600");
+      } catch {
+        output.textContent = "⚠️ Decryption error";
+        output.className = "text-red-400 font-bold";
       }
     });
   </script>
+
 </body>
 </html>
-
